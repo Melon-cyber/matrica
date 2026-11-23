@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Today
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.rostok.habits.HabitsViewModel
+import app.rostok.habits.data.Entry
 import app.rostok.habits.data.Habit
 
 /** What the editor shows: a new habit (maybe from a template) or one to change. */
@@ -43,6 +45,8 @@ data class EditRequest(val habit: Habit)
     var tab by rememberSaveable { mutableStateOf(0) }
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<EditRequest?>(null) }
+    var entry by remember { mutableStateOf<Entry?>(null) }
+    var collage by rememberSaveable { mutableStateOf(false) }
     val message by model.message.collectAsStateWithLifecycle()
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -57,7 +61,8 @@ data class EditRequest(val habit: Habit)
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    BackHandler(enabled = openId != null || tab != 0) { if (openId != null) openId = null else tab = 0 }
+    BackHandler(enabled = openId != null || tab != 0 || collage) { if (collage) collage = false else if (openId != null) openId = null else tab = 0 }
+    entry?.let { e -> EntryEditor(model, e, close = { entry = null }) }
 
     editing?.let { request ->
         HabitEditor(request.habit, close = { editing = null }, save = { habit ->
@@ -73,10 +78,12 @@ data class EditRequest(val habit: Habit)
         floatingActionButton = {
             if (open == null && tab == 0) ExtendedFloatingActionButton(onClick = { editing = EditRequest(Habit("", "")) }, containerColor = Accent, contentColor = Ink,
                 icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Привычка") })
+            if (tab == 2 && !collage) ExtendedFloatingActionButton(onClick = { entry = Entry("", java.time.LocalDate.now().toString()) }, containerColor = Accent, contentColor = Ink,
+                icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Запись") })
         },
         bottomBar = {
-            if (open == null) NavigationBar(containerColor = Ink) {
-                listOf("Сегодня" to Icons.Rounded.Today, "Обзор" to Icons.Rounded.Insights).forEachIndexed { i, (label, icon) ->
+            if (open == null && !collage) NavigationBar(containerColor = Ink) {
+                listOf("Сегодня" to Icons.Rounded.Today, "Обзор" to Icons.Rounded.Insights, "Дневник" to Icons.AutoMirrored.Rounded.MenuBook).forEachIndexed { i, (label, icon) ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, null) }, label = { Text(label) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Ink, indicatorColor = Accent, selectedTextColor = SoftWhite, unselectedIconColor = Muted, unselectedTextColor = Muted))
                 }
@@ -87,7 +94,9 @@ data class EditRequest(val habit: Habit)
             when {
                 open != null -> HabitScreen(model, open, back = { openId = null }, edit = { editing = EditRequest(open) })
                 tab == 0 -> TodayScreen(model, open = { openId = it.id }, create = { editing = EditRequest(it) })
-                else -> OverviewScreen(model, open = { openId = it.id })
+                tab == 1 -> OverviewScreen(model, open = { openId = it.id })
+                collage -> CollageScreen(model, back = { collage = false })
+                else -> DiaryScreen(model, edit = { entry = it }, collage = { collage = true })
             }
         }
     }

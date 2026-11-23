@@ -4,7 +4,11 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.rostok.habits.data.Entry
 import app.rostok.habits.data.Habit
+import app.rostok.habits.data.Media
+import app.rostok.habits.system.VoicePlayer
+import app.rostok.habits.system.VoiceRecorder
 import app.rostok.habits.data.Saved
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -32,6 +36,21 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun message(text: String?) { mMessage.value = text }
+
+    // ---- Diary ----
+    val diary = app.diary
+    val entries = app.diary.entries
+    private val recorder = VoiceRecorder(application)
+    private var recording: java.io.File? = null
+
+    fun saveEntry(e: Entry) = diary.save(e)
+    fun deleteEntry(e: Entry) { diary.delete(e.id); message("Запись удалена") }
+    suspend fun importMedia(uris: List<android.net.Uri>): List<Media> = uris.mapNotNull { diary.import(it) }.also {
+        if (it.size < uris.size) message("Некоторые файлы не удалось добавить")
+    }
+    fun startVoice(): Boolean { val f = diary.newVoiceFile(); recording = f; return recorder.start(f).also { if (!it) message("Не удалось включить микрофон") } }
+    fun stopVoice(): Media? = recorder.stop()?.let { (f, length) -> Media(Media.AUDIO, f.name, length) }.also { recording = null }
+    override fun onCleared() { recorder.stop(); VoicePlayer.stop() }
     fun tap(habit: Habit, day: LocalDate) = store.tap(habit.id, day)
     fun setCount(habit: Habit, day: LocalDate, count: Int) = store.setCount(habit.id, day, count)
     fun save(habit: Habit): Habit = store.save(habit)
