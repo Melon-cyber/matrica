@@ -1,0 +1,8 @@
+<resources>
+    <color name="brand_background">#122019</color>
+    <style name="Theme.Rostok" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#0E120F</item>
+        <item name="android:colorAccent">#6EE7A8</item>
+    </style>
+</resources>

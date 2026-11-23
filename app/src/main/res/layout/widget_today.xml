@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp" android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#F2F5F1" android:textSize="16sp" android:textStyle="bold" android:paddingBottom="6dp" android:text="Сегодня" />
+    <TextView android:id="@+id/row0" style="@style/WidgetRow" />
+    <TextView android:id="@+id/row1" style="@style/WidgetRow" />
+    <TextView android:id="@+id/row2" style="@style/WidgetRow" />
+    <TextView android:id="@+id/row3" style="@style/WidgetRow" />
+    <TextView android:id="@+id/row4" style="@style/WidgetRow" />
+    <TextView android:id="@+id/row5" style="@style/WidgetRow" />
+    <TextView android:id="@+id/more" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#9DA89F" android:textSize="12sp" android:paddingTop="2dp" android:visibility="gone" />
+</LinearLayout>

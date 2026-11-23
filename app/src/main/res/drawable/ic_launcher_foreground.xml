@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rostok mark: a sprout with two leaves growing from a small arc of soil. 108dp adaptive canvas, safe zone 66dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#6EE7A8" android:strokeWidth="4.5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M54,74L54,46" />
+    <path android:fillColor="#6EE7A8" android:pathData="M54,52C54,40 46,32 33,32C33,44 41,52 54,52Z" />
+    <path android:fillColor="#B8F5CF" android:pathData="M54,46C54,33 62,25 76,25C76,38 68,46 54,46Z" />
+    <path android:strokeColor="#6EE7A8" android:strokeWidth="4.5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M38,78Q54,70 70,78" />
+</vector>
