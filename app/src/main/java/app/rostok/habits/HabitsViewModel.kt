@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import app.rostok.habits.data.Entry
 import app.rostok.habits.data.Habit
 import app.rostok.habits.data.Media
+import app.rostok.habits.data.Note
 import app.rostok.habits.system.VoicePlayer
 import app.rostok.habits.system.VoiceRecorder
 import app.rostok.habits.data.Saved
@@ -45,6 +46,11 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun saveEntry(e: Entry) = diary.save(e)
     fun deleteEntry(e: Entry) { diary.delete(e.id); message("Запись удалена") }
+
+    // ---- Notes ----
+    val notes = app.notes.notes
+    fun saveNote(n: Note) = app.notes.save(n)
+    fun deleteNote(n: Note) { app.notes.delete(n.id); message("Заметка удалена") }
     suspend fun importMedia(uris: List<android.net.Uri>): List<Media> = uris.mapNotNull { diary.import(it) }.also {
         if (it.size < uris.size) message("Некоторые файлы не удалось добавить")
     }

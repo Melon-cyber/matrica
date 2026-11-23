@@ -55,7 +55,9 @@ import app.rostok.habits.data.stats
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-@Composable fun HabitScreen(model: HabitsViewModel, habit: Habit, back: () -> Unit, edit: () -> Unit) {
+@Composable fun HabitScreen(model: HabitsViewModel, habit: Habit, back: () -> Unit, edit: () -> Unit, note: (app.rostok.habits.data.Note) -> Unit = {}) {
+    val notes by model.notes.collectAsStateWithLifecycle()
+    val linked = notes.filter { it.habitId == habit.id }.sortedWith(compareByDescending<app.rostok.habits.data.Note> { it.pinned }.thenByDescending { it.updated })
     val state by model.state.collectAsStateWithLifecycle()
     val today by model.today.collectAsStateWithLifecycle()
     val stats = remember(state, today) { state.marks.stats(habit, today) }
@@ -152,6 +154,15 @@ import java.time.format.DateTimeFormatter
                 Text("Нажми на день, чтобы отметить или снять отметку задним числом.", color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
             }
         }
+        item {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Заметки", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { note(app.rostok.habits.data.Note("", habitId = habit.id)) }) { Text("Добавить") }
+            }
+            if (linked.isEmpty()) Text("План, причины начать, мысли о прогрессе — заметки к этой привычке появятся здесь.", color = Muted, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 20.dp))
+        }
+        items(linked.size) { i -> Box(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) { NoteCard(model, linked[i], null) { note(linked[i]) } } }
     }
 }
 
