@@ -49,6 +49,7 @@ import java.time.format.DateTimeFormatter
 @Composable fun OverviewScreen(model: HabitsViewModel, open: (Habit) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val today by model.today.collectAsStateWithLifecycle()
+    val entries by model.entries.collectAsStateWithLifecycle()
     val active = state.habits.filter { !it.archived }.sortedBy { it.order }
     val archived = state.habits.filter { it.archived }
     // Share of planned habits done, week by week, for the last 8 weeks (the current week so far).
@@ -89,6 +90,7 @@ import java.time.format.DateTimeFormatter
                 }
             }
         }
+        item { MoodCard(entries, state.habits, state.marks, today) }
         if (active.isNotEmpty()) item { Text("За последние 30 дней", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 4.dp)) }
         items(active, key = { it.id }) { habit -> HabitRateRow(habit, state.marks, today) { open(habit) } }
         if (archived.isNotEmpty()) {

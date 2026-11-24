@@ -5,4 +5,6 @@
         <item name="android:windowBackground">#0E120F</item>
         <item name="android:colorAccent">#6EE7A8</item>
     </style>
+    <!-- One dark background for every app of the family. -->
+    <color name="icon_background">#121118</color>
 </resources>

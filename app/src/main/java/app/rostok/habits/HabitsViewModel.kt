@@ -11,6 +11,7 @@ import app.rostok.habits.data.Note
 import app.rostok.habits.system.VoicePlayer
 import app.rostok.habits.system.VoiceRecorder
 import app.rostok.habits.data.Saved
+import app.rostok.habits.data.Backup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,18 +65,38 @@ class HabitsViewModel(application: Application) : AndroidViewModel(application) 
     fun archive(habit: Habit, archived: Boolean) { store.archive(habit.id, archived); message(if (archived) "«${habit.name}» в архиве. Вернуть можно в «Обзоре»." else "«${habit.name}» снова в списке") }
     fun move(habit: Habit, delta: Int) = store.move(habit.id, delta)
 
+    private val mBusy = MutableStateFlow(false)
+    /** True while a backup is being saved or restored (photos and videos can take a while). */
+    val busy = mBusy.asStateFlow()
+
+    /** Saves everything (habits, diary with photos, videos and voice notes, notes) into one ZIP file. */
     fun export(uri: Uri) {
+        if (mBusy.value) return
+        mBusy.value = true
+        message("Сохраняем копию…")
         viewModelScope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { app.contentResolver.openOutputStream(uri)?.use { it.write(store.exportJson().toByteArray()) } != null }.getOrDefault(false) }
-            message(if (ok) "Копия сохранена" else "Не удалось сохранить файл")
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { app.contentResolver.openOutputStream(uri)?.use { Backup.write(it, store, app.diary, app.notes) } != null }.getOrDefault(false)
+            }
+            mBusy.value = false
+            message(if (ok) "Копия сохранена: привычки, дневник с фото и видео, заметки" else "Не удалось сохранить файл")
         }
     }
 
     fun import(uri: Uri) {
+        if (mBusy.value) return
+        mBusy.value = true
         viewModelScope.launch {
-            val text = withContext(Dispatchers.IO) { runCatching { app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() }
-            val added = text?.let { runCatching { store.importJson(it) }.getOrNull() }
-            message(if (added == null) "Это не копия Матрицы" else "Восстановлено. Новых привычек: $added")
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    val head = app.contentResolver.openInputStream(uri)?.use { s -> ByteArray(2).also { s.read(it) } } ?: return@runCatching null
+                    if (Backup.isZip(head)) app.contentResolver.openInputStream(uri)?.use { Backup.read(it, store, app.diary, app.notes) }?.let { r ->
+                        "Восстановлено: привычек ${r.habits}, записей ${r.entries}, заметок ${r.notes}"
+                    } else app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }?.let { store.importJson(it) }?.let { "Восстановлено. Новых привычек: $it" }
+                }.getOrNull()
+            }
+            mBusy.value = false
+            message(text ?: "Это не копия Матрицы")
         }
     }
 }

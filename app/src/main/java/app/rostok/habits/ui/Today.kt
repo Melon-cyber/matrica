@@ -102,7 +102,7 @@ fun dayList(habits: List<Habit>, marks: Marks, day: LocalDate): Pair<List<Habit>
     val (planned, rest) = dayList(habits, state.marks, day)
     val doneCount = planned.count { state.marks.done(it, day) }
     var menu by remember { mutableStateOf(false) }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(model::export) }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(model::export) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
@@ -116,8 +116,10 @@ fun dayList(habits: List<Habit>, marks: Marks, day: LocalDate): Pair<List<Habit>
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Ещё") }
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(text = { Text("Сохранить копию в файл") }, onClick = { menu = false; exporter.launch("matrica-${today}.json") })
-                        DropdownMenuItem(text = { Text("Восстановить из файла") }, onClick = { menu = false; importer.launch(arrayOf("application/json", "*/*")) })
+                        DropdownMenuItem(text = { Text("Сохранить копию") }, onClick = { menu = false; exporter.launch("matrix-${today}.zip") })
+                        DropdownMenuItem(text = { Text("Восстановить из копии") }, onClick = { menu = false; importer.launch(arrayOf("application/zip", "application/json", "*/*")) })
+                        Text("В копии всё: привычки, дневник с фото и видео, заметки. Сохрани её на Google Диск — в окне выбора места слева есть «Диск».",
+                            style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(260.dp))
                     }
                 }
             }

@@ -132,9 +132,13 @@ fun openVideo(context: Context, file: File) {
                 Text("Как прошёл день?", style = MaterialTheme.typography.titleLarge)
                 Text(if (entries.isEmpty()) "Пиши пару строк, добавляй фото, видео и голосовые. В конце недели, месяца и года Матрица соберёт из них красивый коллаж."
                     else "Пара строк, фото или голосовое — нажми, чтобы записать.", color = Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { MOODS.take(6).forEach { Text(it, fontSize = 24.sp) } }
+                // A tap on a mood starts today's entry with it.
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MOODS.take(6).forEach { m -> Text(m, fontSize = 24.sp, modifier = Modifier.clip(CircleShape).clickable { edit(Entry("", today.toString(), mood = m)) }.padding(2.dp)) }
+                }
             }
         }
+        item { OnThisDayCard(model, entries, today, open = edit, photo = { viewing = it }) }
         byDay.forEach { (day, list) ->
             item(key = "d$day") { Text(dayTitle(day, today), style = MaterialTheme.typography.titleSmall, color = Muted, modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 4.dp)) }
             items(list, key = { it.id }) { e -> EntryCard(model, e, open = { edit(e) }, photo = { viewing = it }) }

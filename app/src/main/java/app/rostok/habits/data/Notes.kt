@@ -48,6 +48,22 @@ class NotesStore(context: Context) {
         mNotes.value = mNotes.value.filter { it.id != id }; write(); old
     }
 
+    fun exportJson(): String = gson.toJson(mNotes.value)
+
+    /** Adds notes from a backup that are not here yet. Returns how many. */
+    fun importJson(text: String): Int {
+        val other = gson.fromJson<List<Note>>(text, object : TypeToken<List<Note>>() {}.type).orEmpty().filter { it?.id != null }
+        var added = 0
+        synchronized(lock) {
+            val known = mNotes.value.map { it.id }.toSet()
+            @Suppress("USELESS_ELVIS", "SENSELESS_COMPARISON")
+            val fresh = other.filter { it.id !in known }.map { n -> n.copy(title = n.title ?: "", text = n.text ?: "", habitId = n.habitId ?: "", checklist = (n.checklist ?: emptyList()).filter { it?.text != null }) }
+            added = fresh.size
+            if (fresh.isNotEmpty()) { mNotes.value = mNotes.value + fresh; write() }
+        }
+        return added
+    }
+
     fun restore(n: Note) = synchronized(lock) { mNotes.value = mNotes.value.filter { it.id != n.id } + n; write() }
 
     private fun load(): List<Note> = runCatching {

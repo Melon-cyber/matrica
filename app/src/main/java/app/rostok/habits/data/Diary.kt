@@ -81,6 +81,25 @@ class DiaryStore(private val context: Context) {
         }.getOrNull()
     }
 
+    fun exportJson(): String = gson.toJson(mEntries.value)
+
+    /** Adds entries from a backup that are not here yet; their media files must already be in [dir]. Returns how many. */
+    fun importJson(text: String): Int {
+        val other = gson.fromJson<List<Entry>>(text, object : TypeToken<List<Entry>>() {}.type).orEmpty().filter { it?.id != null }
+        var added = 0
+        synchronized(lock) {
+            val known = mEntries.value.map { it.id }.toSet()
+            @Suppress("USELESS_ELVIS", "SENSELESS_COMPARISON")
+            val fresh = other.filter { it.id !in known }.map { e ->
+                e.copy(date = e.date ?: LocalDate.now().toString(), text = e.text ?: "", mood = e.mood ?: "",
+                    media = (e.media ?: emptyList()).filter { it?.file != null && it.type != null && File(dir, it.file).isFile })
+            }
+            added = fresh.size
+            if (fresh.isNotEmpty()) { mEntries.value = mEntries.value + fresh; write() }
+        }
+        return added
+    }
+
     fun newVoiceFile(): File = File(dir, "${UUID.randomUUID()}.m4a")
 
     fun duration(f: File): Long = runCatching {
