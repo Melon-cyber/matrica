@@ -78,6 +78,7 @@ import app.rostok.habits.data.stats
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import app.rostok.habits.system.LocalAppLock
 
 val RU: Locale = Locale.forLanguageTag("ru")
 
@@ -102,6 +103,8 @@ fun dayList(habits: List<Habit>, marks: Marks, day: LocalDate): Pair<List<Habit>
     val (planned, rest) = dayList(habits, state.marks, day)
     val doneCount = planned.count { state.marks.done(it, day) }
     var menu by remember { mutableStateOf(false) }
+    val lock = LocalAppLock.current
+    val canLock = remember(lock) { lock?.possible() == true }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(model::export) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(model::import) }
 
@@ -118,6 +121,9 @@ fun dayList(habits: List<Habit>, marks: Marks, day: LocalDate): Pair<List<Habit>
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(text = { Text("Сохранить копию") }, onClick = { menu = false; exporter.launch("matrix-${today}.zip") })
                         DropdownMenuItem(text = { Text("Восстановить из копии") }, onClick = { menu = false; importer.launch(arrayOf("application/zip", "application/json", "*/*")) })
+                        if (lock != null) DropdownMenuItem(text = { Text("Вход по отпечатку") }, enabled = canLock,
+                            trailingIcon = { if (lock.on) Icon(Icons.Rounded.Check, "Включено", tint = Accent) },
+                            onClick = { menu = false; lock.toggle() })
                         Text("В копии всё: привычки, дневник с фото и видео, заметки. Сохрани её на Google Диск — в окне выбора места слева есть «Диск».",
                             style = MaterialTheme.typography.bodySmall, color = Muted, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp).width(260.dp))
                     }
